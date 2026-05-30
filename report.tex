@@ -1,0 +1,324 @@
+\documentclass[12pt]{report}
+
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{mathptmx}
+\usepackage{titlesec}
+\usepackage[titletoc, title]{appendix}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+
+% -------- SOLIDITY STYLE --------
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{soliditystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+
+\lstset{style=soliditystyle}
+
+% -------- LINE SPACING --------
+\linespread{1.3}
+
+% -------- REMOVE BOLD FROM ALL HEADINGS --------
+\titleformat{\chapter}
+  {\normalfont\Huge}   
+  {\thechapter}{1em}{}
+
+\titleformat{\section}
+  {\normalfont\Large}
+  {\thesection}{1em}{}
+
+\titleformat{\subsection}
+  {\normalfont\large}
+  {\thesubsection}{1em}{}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize}
+  {\thesubsubsection}{1em}{}
+
+\begin{document}
+
+% ---------------- TITLE PAGE ----------------
+\begin{titlepage}
+\begin{center}
+
+\vspace*{1.8cm}
+
+{\Huge Cross Chain Escrow System}
+
+\vspace{1cm}
+
+\vspace{1cm}
+
+{\Large Bachelor Of Technology}
+
+\vspace{0.3cm}
+in
+\vspace{0.3cm}
+
+{\Large \textbf{Computer Science And Engineering}}
+
+\vspace{0.7cm}
+
+by
+
+\vspace{0.7cm}
+
+{\Large Pranjal Kumar} \hfill {\normalsize 2301152}\\
+{\Large Ritik Yadav} \hfill {\normalsize 2301152}\\
+{\Large Priya Deori} \hfill {\normalsize 2301152}
+
+\vspace{2cm}
+
+Under the Supervision of
+
+\vspace{0.4cm}
+
+{\Large Subhasish Dhal}
+
+\vspace{1.5cm}
+
+% \includegraphics[width=0.18\textwidth]{logo.png} % Replace with your logo path
+
+{\normalsize
+Introduction to Blockchain and Cryptocurrency\\
+Indian Institute of Information Technology, Guwahati
+}
+
+\vspace{0.5cm}
+
+{\normalsize April 2026}
+
+\end{center}
+\end{titlepage}
+
+% ---------------- CONTENTS ----------------
+\tableofcontents
+\newpage
+
+% ---------------- ABSTRACT ----------------
+\chapter*{Abstract}
+\setlength{\parindent}{0pt}
+
+{\itshape
+This project introduces a Cross-Chain Escrow System designed to facilitate trustless asset swaps between disparate blockchain networks using Hash Time-Locked Contracts (HTLCs). Traditional cross-chain bridges often rely on centralized intermediaries, introducing significant security risks and trust assumptions. Our system leverages cryptographic hashlocks and timelocks to ensure atomicity—either both parties receive their respective assets, or funds are automatically refunded. The implementation comprises four smart contracts deployed on the Ethereum Sepolia and Polygon Amoy testnets, integrated with a Next.js frontend for seamless user interaction. With 47 verified test cases, the system demonstrates robust protection against common vulnerabilities and provides a secure, decentralized alternative for multi-chain interoperability.
+}
+
+\newpage
+
+% ---------------- CHAPTER 1 ----------------
+\chapter{Introduction}
+
+\section{Overview}
+Blockchain technology has revolutionized digital asset ownership by enabling decentralized value transfer. However, as the ecosystem expands across multiple networks like Ethereum and Polygon, the problem of "isolated islands" arises. Assets on one chain cannot easily move to another without intermediaries. This project addresses the "Interoperability Problem" by providing a trustless path for cross-chain swaps.
+
+\section{Motivation}
+The primary motivation is to eliminate the risks associated with centralized bridges, which have historically been targets for multi-billion dollar hacks. By using mathematical proof (SHA-256 hashlocks) instead of human trust, we give users full control over their assets. We aim to:
+\begin{itemize}
+    \item Remove the need for middlemen in asset exchanges.
+    \item Ensure fairness through atomic execution (all-or-nothing trades).
+    \item Simplify advanced blockchain security for everyday users.
+    \item Support a connected, multi-chain future for the decentralized web.
+\end{itemize}
+
+\section{Problem Statement}
+Moving assets between Ethereum and Polygon usually requires trusting a third party to hold funds. This central point of failure contradicts the core philosophy of blockchain. There is a critical need for a mechanism where users can exchange native coins or ERC-20 tokens directly across chains without ever losing custody of their funds to a centralized entity.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{dashboard_view.png}
+\caption{The Project Dashboard (Trust Bridge) showing the premium user interface and wallet connection.}
+\label{fig:dashboard}
+\end{figure}
+
+% ---------------- CHAPTER 2 ----------------
+\chapter{Literature Review \& Background}
+
+\section{Hash Time-Locked Contracts (HTLC)}
+HTLCs were originally proposed for the Bitcoin Lightning Network to enable off-chain payments. An HTLC requires two conditions for fund release:
+\begin{enumerate}
+    \item \textbf{Hashlock:} A pre-committed cryptographic hash ($H = \text{SHA256}(s)$). The claimant must provide the secret $s$ to unlock the funds.
+    \item \textbf{Timelock:} An expiration time ($T$). If the secret is not provided by time $T$, the sender can reclaim the funds.
+\end{enumerate}
+
+\section{Atomic Swaps}
+Atomic swaps use paired HTLCs on two different chains sharing the same hashlock. The atomicity is guaranteed because the act of claiming funds on one chain reveals the secret $s$ to the public ledger, which the counterparty then uses to claim their funds on the other chain.
+
+\section{ERC-20 Standard and EIP-20}
+The ERC-20 standard defines a common interface for fungible tokens. By supporting EIP-20 interfaces, our system extends the utility of HTLCs from native coins (ETH/POL) to any tokenized asset, such as stablecoins or utility tokens, making the system versatile for various financial applications.
+
+% ---------------- CHAPTER 3 ----------------
+\chapter{System Design \& Architecture}
+
+\section{Core Architecture}
+The system is divided into four primary smart contracts to ensure modularity and security:
+\begin{itemize}
+    \item \textbf{HTLC.sol:} Manages native coin escrows via hashlocks and timelocks.
+    \item \textbf{EscrowFactory.sol:} Acts as a tracking layer, indexing every escrow created by a user.
+    \item \textbf{EscrowVault.sol:} Handles ERC-20 token escrows using the same HTLC logic.
+    \item \textbf{CrossChainMessenger.sol:} A coordination layer that tracks the status of paired swaps.
+\end{itemize}
+
+\section{Data Structures}
+The core logic relies on the `LockDetails` struct, which stores all essential metadata for an escrow:
+\begin{lstlisting}[language=Solidity, caption=LockDetails Struct in HTLC.sol]
+struct LockDetails {
+    address sender;
+    address receiver;
+    uint256 amount;
+    bytes32 hashlock;
+    uint256 timelock;
+    bool withdrawn;
+    bool refunded;
+}
+\end{lstlisting}
+
+\section{Architecture Layers}
+As shown in Figure \ref{fig:architecture}, the system follows a 4-layer model: Presentation (Next.js), Contract (Solidity), Coordination (Messenger), and Network (Sepolia/Amoy).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{swap_sequence_technical_diagram_1777137712153.png}
+\caption{Technical Flow: Step-by-step sequence of a cross-chain atomic swap.}
+\label{fig:architecture}
+\end{figure}
+
+% ---------------- CHAPTER 4 ----------------
+\chapter{Implementation \& Technical Process}
+
+\section{The Atomic Swap Protocol}
+The technical workflow is defined by the following protocol steps:
+
+\begin{table}[H]
+\centering
+\caption{Cross-Chain Swap Protocol Steps}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Step & Actor & Action & Network \\ \midrule
+1 & Initiator & Generate secret $s$, compute $H = \text{SHA256}(s)$ & Off-chain \\
+2 & Initiator & Lock funds on Chain A with $H$ & Ethereum \\
+3 & Receiver & Verify lock, then lock funds on Chain B with $H$ & Polygon \\
+4 & Initiator & Claim funds on Chain B (reveals $s$) & Polygon \\
+5 & Receiver & Use revealed $s$ to claim funds on Chain A & Ethereum \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Source and Destination Locking}
+As shown in the screenshots below, the user generates a secret on the dashboard, which then triggers a MetaMask transaction to lock funds.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{create_escrow.png}
+\caption{Initiating an escrow: Generating the hashlock and confirming the MetaMask transaction.}
+\end{figure}
+
+\section{Claiming and Finalization}
+Once a lock is detected on the counter-party's chain, the initiator claims the funds, which transitions the escrow state to "Withdrawn."
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\linewidth]{manage_escrow_claim.png}
+\includegraphics[width=0.48\linewidth]{escrow_withdrawn.png}
+\caption{Left: Receiving party entering the secret. Right: Finalized "Withdrawn" status.}
+\end{figure}
+
+% ---------------- CHAPTER 5 ----------------
+\chapter{Security Analysis \& Testing}
+
+\section{Security Mitigations}
+To ensure the safety of user funds, we implemented several security patterns:
+\begin{enumerate}
+    \item \textbf{Reentrancy Protection:} We use the Checks-Effects-Interactions pattern. State variables (like `withdrawn = true`) are updated \textit{before} any external fund transfers are executed.
+    \item \textbf{Timelock Safety:} The destination chain timelock is designed to be shorter than the source chain timelock. This ensures that if the initiator claims on the destination chain, the counterparty has enough time to use the revealed secret on the source chain before it expires.
+    \item \textbf{Access Control:} Modifiers like `onlySwapParticipant` and `claimable` ensure that only authorized users can interact with a specific escrow at the correct stage of the lifecycle.
+\end{enumerate}
+
+\section{Comparison with Traditional Bridges}
+\begin{table}[H]
+\centering
+\caption{HTLC Escrow vs. Centralized Bridges}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Feature & HTLC Escrow (Ours) & Traditional Bridges \\ \midrule
+Trust Model & Trustless (Math/Code) & Trusted (Third-party) \\
+Security & Private-key based & Custodian controlled \\
+Failure Mode & Automatic Refund & Potential for hack/theft \\
+User Complexity & Moderate & Low/Simple \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Testing and Validation}
+The system was subjected to rigorous testing to verify its security properties and functional correctness. A total of 47 test cases were implemented using the Hardhat Mocha/Chai framework, achieving 100\% pass rate across all contract modules.
+
+\begin{table}[H]
+\centering
+\caption{System Test Execution Summary}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Module & Test Cases & Status \\ \midrule
+HTLC Core & 8 & Passed ✅ \\
+EscrowFactory & 9 & Passed ✅ \\
+Messenger Coordinator & 15 & Passed ✅ \\
+EscrowVault (ERC-20) & 15 & Passed ✅ \\ \midrule
+\textbf{Total} & \textbf{47} & \textbf{Passed ✅} \\ \bottomrule
+\end{tabular}
+\end{table}
+
+The test suite covers:
+\begin{itemize}
+    \item \textbf{Happy Paths:} Successful locking, claiming, and refunding.
+    \item \textbf{Security Constraints:} Rejections for incorrect secrets, double-claims, and premature refund attempts.
+    \item \textbf{Cross-Chain Coordination:} Correct state transitions across the swap lifecycle.
+\end{itemize}
+
+
+% ---------------- CHAPTER 6 ----------------
+\chapter{Conclusion \& Future Scope}
+
+\section{Conclusion}
+The Cross Chain Escrow System successfully achieves its goal of providing a secure, decentralised alternative to centralized bridges. By leveraging the atomic nature of HTLCs, we have built a platform where trust is placed in verifiable smart contract code rather than intermediaries. The integration of modular contracts (Factory, Vault, Messenger) provides a scalable architecture for multi-chain financial ecosystems.
+
+\section{Future Scope}
+Future iterations of this project will focus on:
+\begin{itemize}
+    \item \textbf{Gas Optimization:} Implementing "Minimal Proxies" (EIP-1167) to reduce deployment costs for the EscrowFactory.
+    \item \textbf{L2 Support:} Deploying on Layer-2 solutions like Arbitrum and Optimism for faster and cheaper transactions.
+    \item \textbf{NFT Escrow:} Extending the system to support ERC-721 and ERC-1155 tokens for digital collectible trading.
+    \item \textbf{Relayer Integration:} Using cross-chain messaging protocols (like Axelar) to automate the "Messenger" steps, further simplifying the user experience.
+\end{itemize}
+
+% ---------------- BIBLIOGRAPHY ----------------
+\newpage
+\begin{thebibliography}{9}
+\bibitem{lightning} Poon, J., \& Dryja, T. (2016). \textit{The Bitcoin Lightning Network: Scalable Off-Chain Instant Payments}.
+\bibitem{atomic} Herlihy, M. (2018). \textit{Atomic Cross-Chain Swaps}. ACM PODC.
+\bibitem{eip20} EIP-20: Token Standard. \texttt{https://eips.ethereum.org/EIPS/eip-20}
+\bibitem{hardhat} Hardhat Documentation. \texttt{https://hardhat.org/docs}
+\bibitem{solidity} Solidity v0.8 Documentation. \texttt{https://docs.soliditylang.org}
+\end{thebibliography}
+
+\end{document}
